@@ -48,14 +48,14 @@ Unlock      mov.w   &CSCTL7,R13
 ; below: small code to increment every pixel value
 ;=================================
 
-  ;          mov.w   #IMG, R7
-  ;          mov.w   #84, R6
+;            mov.w   #IMG, R7
+;            mov.w   #208, R6
 
 ;inc_loop:
-         ;   inc.b   0(R7)
-           ; inc.w   R7
-         ;   dec     R6
-         ;   jnz     inc_loop
+;            inc.b   0(R7)
+;            inc.w   R7
+;            dec     R6
+;            jnz     inc_loop
 
 
             
@@ -77,14 +77,20 @@ Unlock      mov.w   &CSCTL7,R13
             bis.w   #CCIE,&TB0CCTL0 ; TBCCR0 interrupt enabled
             mov.w   R5,&TB0CCR0                        ; PWM period
             bis.w   #TBSSEL__SMCLK|MC__UP,&TB0CTL      ; use SMCLK, timer count up
-
-loop:
+            eint
+            nop
+loop:   
     jmp loop ; replace this with game logic?
 
 
 
 TIMER0_B0_ISR;    ISR for TB0CCR0
 ;-------------------------------------------------------------------------------
+                mov.w   #0x30, R4
+killcycles
+                dec R4
+                jnz killcycles
+                nop
 
             ; logic to move sprite down a little 
             cmp.w   #84, LINES
@@ -113,6 +119,8 @@ pixel_blit
             mov.b   9(R7), &P6OUT
             mov.b   10(R7), &P6OUT
             mov.b   11(R7), &P6OUT
+                        mov.b   12(R7), &P6OUT
+
             mov.b #0,&P6OUT            
 
             inc.w   LINE_HEIGHT ; increment lines of sprite pixel line written 
@@ -177,20 +185,29 @@ VSYNC_PULSE     .word 2 ; in lines
 FRAME_LINES     .word 525 ; 480 video + 45 extra lines
 
 ;   scale variables
-IMG_X           .word 12
-IMG_Y           .word 7
+IMG_X           .word 13
+IMG_Y           .word 16
 
 img_dy          .word 0 ;track
 
 ;   image data
 IMG             
-                .byte 0,0,0,1,1,1,1,1,0,0,0,0
-                .byte 0,0,1,1,1,1,1,1,1,1,1,0
-                .byte 0,0,1,1,1,2,2,1,2,0,0,0
-                .byte 0,1,2,1,2,2,2,1,2,2,2,0
-                .byte 0,1,2,1,1,2,2,2,1,2,2,2
-                .byte 0,1,1,2,2,2,2,1,1,1,1,0
-                .byte 0,0,0,2,2,2,2,2,2,2,0,0
+        .byte 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0
+        .byte 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+        .byte 0, 0, 0, 2, 2, 2, 2, 3, 3, 2, 3, 0, 0
+        .byte 0, 0, 2, 2, 3, 2, 3, 3, 3, 2, 3, 3, 3
+        .byte 0, 0, 2, 2, 3, 2, 2, 3, 3, 3, 2, 3, 3
+        .byte 0, 0, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2
+        .byte 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 0
+        .byte 0, 2, 2, 2, 2, 2, 1, 1, 2, 2, 0, 0, 0
+        .byte 3, 3, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 3
+        .byte 3, 3, 3, 2, 2, 2, 1, 3, 1, 1, 1, 2, 2
+        .byte 3, 3, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2
+        .byte 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2
+        .byte 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2
+        .byte 2, 2, 2, 1, 1, 1, 0, 0, 1, 1, 1, 1, 2
+        .byte 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0
 
 
 ;------------------------------------------------------------------------------
@@ -201,5 +218,4 @@ IMG
             .sect   TIMER0_B0_VECTOR                    ; Timer_B0 Vector
             .short  TIMER0_B0_ISR                             
             .end
-
 
